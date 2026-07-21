@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CARHEMA — Arquitectura y Construcción Imersiva</title>
+  <meta name="description" content="Experimenta el proceso de diseño y construcción de una residencia de lujo CARHEMA en una secuencia cinematográfica tridimensional interactiva.">
+  
+  <!-- Premium Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="dark-theme">
+  <!-- Restore the saved theme before first paint so there's no flash of the
+       wrong theme on reload. Falls back to the OS preference, then dark. -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('carhema-theme');
+        var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.body.classList.remove('dark-theme', 'light-theme');
+        document.body.classList.add(theme + '-theme');
+      } catch (e) {
+        /* Storage blocked — keep the default dark-theme class. */
+      }
+    })();
+  </script>
+
+  <!-- WebGL Canvas for 3D experience -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- Floating Navbar -->
+  <nav class="navbar" id="navbar" aria-label="Navegación principal">
+    <a href="#top" class="nav-logo" id="nav-logo" data-target="top" aria-label="CARHEMA — Inicio">
+      <img src="/logo_carhema.jpg" alt="CARHEMA Logo">
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#top" data-target="top">Inicio</a></li>
+      <li><a href="#nosotros" data-target="nosotros">Nosotros</a></li>
+      <li><a href="#galeria" data-target="galeria">Galería</a></li>
+      <li><a href="#ubicacion" data-target="ubicacion">Ubicación</a></li>
+      <li><a href="#contacto" data-target="contacto" class="nav-cta">Contacto</a></li>
+    </ul>
+    <button class="theme-toggle" id="theme-toggle" aria-label="Cambiar tema claro/oscuro">
+      <svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"></circle>
+        <line x1="12" y1="1" x2="12" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="23"></line>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+        <line x1="1" y1="12" x2="3" y2="12"></line>
+        <line x1="21" y1="12" x2="23" y2="12"></line>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+      </svg>
+      <svg class="theme-icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- Vertical Progress Sidebar -->
+  <nav class="progress-nav" aria-label="Fases de construcción">
+    <div class="progress-line-bg">
+      <div class="progress-line-fill" id="progress-fill"></div>
+    </div>
+    <ul class="progress-dots">
+      <li class="dot-item active" data-phase="1">
+        <span class="dot-label">01 / PLANO</span>
+        <span class="dot"></span>
+      </li>
+      <li class="dot-item" data-phase="2">
+        <span class="dot-label">02 / CIMIENTO</span>
+        <span class="dot"></span>
+      </li>
+      <li class="dot-item" data-phase="3">
+        <span class="dot-label">03 / ESTRUCTURA</span>
+        <span class="dot"></span>
+      </li>
+      <li class="dot-item" data-phase="4">
+        <span class="dot-label">04 / SISTEMAS</span>
+        <span class="dot"></span>
+      </li>
+      <li class="dot-item" data-phase="5">
+        <span class="dot-label">05 / FACHADA</span>
+        <span class="dot"></span>
+      </li>
+      <li class="dot-item" data-phase="6">
+        <span class="dot-label">06 / INTERIORES</span>
+        <span class="dot"></span>
+      </li>
+      <li class="dot-item" data-phase="7">
+        <span class="dot-label">07 / PAISAJE</span>
+        <span class="dot"></span>
+      </li>
+      <li class="dot-item" data-phase="8">
+        <span class="dot-label">08 / REVELACIÓN</span>
+        <span class="dot"></span>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Technical Status Bar (bottom) -->
+  <footer class="status-bar">
+    <div class="status-col">
+      <span class="label">COORDENADAS</span>
+      <span class="val" id="val-coords">19.4326° N, 99.1332° W</span>
+    </div>
+    <div class="status-col">
+      <span class="label">ESTADO DEL PROYECTO</span>
+      <span class="val" id="val-status">PLANO TÉCNICO INICIAL</span>
+    </div>
+    <div class="status-col">
+      <span class="label">PROGRESO FÍSICO</span>
+      <span class="val" id="val-percent">0%</span>
+    </div>
+  </footer>
+
+  <!-- Scroll Container containing trigger sections -->
+  <main id="scroll-container">
+    
+    <!-- Phase 01: Hero / Blueprint -->
+    <section class="scroll-section active" id="phase-1">
+      <div class="section-content center-content">
+        <img src="/logo_carhema.jpg" alt="CARHEMA Logo" class="hero-logo">
+        <p class="hero-subtitle">La arquitectura de la precisión y el silencio.</p>
+        <div class="scroll-prompt">
+          <span class="mouse-icon"></span>
+          <span class="scroll-text">Desliza para comenzar la obra</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 02: Foundation -->
+    <section class="scroll-section" id="phase-2">
+      <div class="section-content left-content">
+        <span class="phase-number">FASE 02</span>
+        <h2 class="phase-title">Cimentación y Acero</h2>
+        <p class="phase-desc">
+          El acero de refuerzo se entrelaza formando la armadura invisible. La excavación se consolida y el concreto estructural se vierte con precisión milimétrica, fijando la obra al terreno natural de forma permanente.
+        </p>
+        <div class="technical-details">
+          <div>CONCRETO: f'c = 250 kg/cm²</div>
+          <div>ARMADO: Varilla Corrugada de Grado 42</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 03: Structure -->
+    <section class="scroll-section" id="phase-3">
+      <div class="section-content left-content">
+        <span class="phase-number">FASE 03</span>
+        <h2 class="phase-title">Estructura Brutalista</h2>
+        <p class="phase-desc">
+          Las columnas de concreto aparente se elevan y las vigas maestras cruzan los vanos. Los entrepisos y la losa de azotea cierran el espacio habitable. La escala y el ritmo de la arquitectura brutalista toman forma definitiva.
+        </p>
+        <div class="technical-details">
+          <div>SISTEMA: Marcos Rígidos de Concreto</div>
+          <div>TEXTURA: Concreto Aparente Enduelado</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 04: Hidden Systems -->
+    <section class="scroll-section" id="phase-4">
+      <div class="section-content left-content">
+        <span class="phase-number">FASE 04</span>
+        <h2 class="phase-title">Sistemas Ocultos</h2>
+        <p class="phase-desc">
+          Revelamos la ingeniería interna que da vida al edificio. Redes hidráulicas de cobre, conducciones eléctricas protegidas, drenajes sanitarios y enlaces de fibra óptica se distribuyen milimétricamente dentro de los muros y losas.
+        </p>
+        <div class="technical-details">
+          <div>HIDRÁULICA: Cobre Sanitario / PPR</div>
+          <div>ELÉCTRICO: Tubería Conduit Galvanizada</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 05: Exterior Completion -->
+    <section class="scroll-section" id="phase-5">
+      <div class="section-content left-content">
+        <span class="phase-number">FASE 05</span>
+        <h2 class="phase-title">Fachada y Cerramientos</h2>
+        <p class="phase-desc">
+          Los grandes paneles de cristal templado se deslizan en marcos de acero negro mate. Las texturas de madera de teca natural y paneles metálicos visten el concreto rústico. La frontera entre interior y exterior se disuelve.
+        </p>
+        <div class="technical-details">
+          <div>CRISTAL: Templado 10mm con Low-E</div>
+          <div>HERRAJES: Acero Inoxidable Pavonado</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 06: Interior Design -->
+    <section class="scroll-section" id="phase-6">
+      <div class="section-content left-content">
+        <span class="phase-number">FASE 06</span>
+        <h2 class="phase-title">Arquitectura Interior</h2>
+        <p class="phase-desc">
+          El piso de madera natural se extiende por las estancias. La isla de cocina de mármol negro se ensambla monolíticamente. El mobiliario seleccionado y las luminarias suspendidas se disponen con absoluta elegancia.
+        </p>
+        <div class="technical-details">
+          <div>PISOS: Duela de Roble Americano</div>
+          <div>MÁRMOL: Santo Tomás en Acabado Mate</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 07: Landscape -->
+    <section class="scroll-section" id="phase-7">
+      <div class="section-content left-content">
+        <span class="phase-number">FASE 07</span>
+        <h2 class="phase-title">Paisajismo y Entorno</h2>
+        <p class="phase-desc">
+          La naturaleza abraza la estructura. Especies vegetales endémicas, árboles y áreas verdes crecen de forma perimetral. El espejo de agua de la piscina refleja el cielo y las sombras proyectadas sobre los muros de concreto.
+        </p>
+        <div class="technical-details">
+          <div>VEGETACIÓN: Especies de Bajo Consumo Hídrico</div>
+          <div>AGUA: Espejo de Agua con Filtración Natural</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 08: Final Reveal -->
+    <section class="scroll-section" id="phase-8">
+      <div class="section-content center-content final-reveal-content">
+        <p class="final-headline">Construimos espacios que nacen desde una idea y permanecen toda una vida.</p>
+        <div class="final-branding">
+          <img src="/logo_carhema.jpg" alt="CARHEMA Logo" class="final-logo">
+          <p class="final-title">CARHEMA Diseño y Construcción</p>
+        </div>
+        <div class="cta-buttons">
+          <a href="#contacto" class="btn btn-primary" id="btn-cta-primary" data-target="contacto">Comienza tu proyecto</a>
+          <a href="#galeria" class="btn btn-secondary" id="btn-cta-secondary" data-target="galeria">Ver proyectos</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== NOSOTROS ===================== -->
+    <section class="page-section" id="nosotros">
+      <div class="page-inner">
+        <span class="section-tag">01 — QUIÉNES SOMOS</span>
+        <h2 class="section-heading">Transformamos tus ideas en espacios extraordinarios.</h2>
+        <div class="about-grid">
+          <div class="about-text">
+            <p>
+              En <strong>CARHEMA</strong> somos expertos en <strong>arquitectura, decoración de interiores y
+              construcción</strong>, cuidando cada detalle estético y estructural para convertir tu idea en un espacio
+              que perdura.
+            </p>
+            <p>
+              Además, te brindamos <strong>certeza jurídica y comercial</strong> mediante avalúos profesionales y la
+              gestión de traslados de dominio, para que tu patrimonio esté siempre protegido.
+            </p>
+            <p>
+              Acompañamos tu proyecto desde el primer trazo hasta la entrega de llaves, garantizando
+              <strong>confianza, diseño de vanguardia y profesionalismo</strong> en cada etapa.
+            </p>
+          </div>
+          <div class="about-values">
+            <div class="value-card">
+              <h3>Arquitectura y diseño</h3>
+              <p>Proyecto y planos de vanguardia, cuidando cada detalle estético y estructural.</p>
+            </div>
+            <div class="value-card">
+              <h3>Decoración de interiores</h3>
+              <p>Espacios funcionales y estéticos, diseñados a la medida de tu estilo de vida.</p>
+            </div>
+            <div class="value-card">
+              <h3>Construcción</h3>
+              <p>Acompañamos la obra desde el primer trazo hasta la entrega de llaves.</p>
+            </div>
+            <div class="value-card">
+              <h3>Avalúos y traslados de dominio</h3>
+              <p>Certeza jurídica y comercial con avalúos profesionales y gestión de trámites.</p>
+            </div>
+          </div>
+        </div>
+        <div class="stats-row">
+          <div class="stat"><span class="stat-num">+15</span><span class="stat-label">Años de experiencia</span></div>
+          <div class="stat"><span class="stat-num">+120</span><span class="stat-label">Proyectos entregados</span></div>
+          <div class="stat"><span class="stat-num">+45k</span><span class="stat-label">m² construidos</span></div>
+          <div class="stat"><span class="stat-num">100%</span><span class="stat-label">Obras a tiempo</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== GALERÍA ===================== -->
+    <section class="page-section" id="galeria">
+      <div class="page-inner">
+        <span class="section-tag">02 — NUESTRO TRABAJO</span>
+        <h2 class="section-heading">Proyectos que hablan por nosotros.</h2>
+        <p class="section-sub">Una selección de obras diseñadas y construidas por CARHEMA.</p>
+        <!-- Fotos reales en /public/galeria/ (img1–img9). Puedes renombrar las categorías. -->
+        <div class="gallery-grid">
+          <figure class="gallery-item wide">
+            <img src="/galeria/img1.jpg" alt="Proyecto CARHEMA 01" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Residencial</span><span class="gal-name">Proyecto 01</span></figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="/galeria/img2.jpg" alt="Proyecto CARHEMA 02" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Interiorismo</span><span class="gal-name">Proyecto 02</span></figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="/galeria/img3.jpg" alt="Proyecto CARHEMA 03" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Fachada</span><span class="gal-name">Proyecto 03</span></figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="/galeria/img4.jpg" alt="Proyecto CARHEMA 04" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Construcción</span><span class="gal-name">Proyecto 04</span></figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="/galeria/img5.jpg" alt="Proyecto CARHEMA 05" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Paisajismo</span><span class="gal-name">Proyecto 05</span></figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="/galeria/img6.jpg" alt="Proyecto CARHEMA 06" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Interiorismo</span><span class="gal-name">Proyecto 06</span></figcaption>
+          </figure>
+          <figure class="gallery-item wide">
+            <img src="/galeria/img7.jpg" alt="Proyecto CARHEMA 07" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Residencial</span><span class="gal-name">Proyecto 07</span></figcaption>
+          </figure>
+          <figure class="gallery-item wide">
+            <img src="/galeria/img8.jpg" alt="Proyecto CARHEMA 08" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Comercial</span><span class="gal-name">Proyecto 08</span></figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="/galeria/img9.jpg" alt="Proyecto CARHEMA 09" loading="lazy" onerror="this.style.display='none'">
+            <figcaption><span class="gal-cat">Remodelación</span><span class="gal-name">Proyecto 09</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== UBICACIÓN ===================== -->
+    <section class="page-section" id="ubicacion">
+      <div class="page-inner">
+        <span class="section-tag">03 — DÓNDE ESTAMOS</span>
+        <h2 class="section-heading">Visítanos.</h2>
+        <div class="location-grid">
+          <div class="location-info">
+            <div class="loc-item">
+              <span class="loc-icon" aria-hidden="true">📍</span>
+              <div>
+                <span class="loc-label">Dirección</span>
+                <a class="loc-value" href="https://www.google.com/maps/place/Carhema+Dise%C3%B1o+y+Construcci%C3%B3n/@19.7469595,-99.183059,20z/data=!4m6!3m5!1s0x85d18ba3bd83f1a5:0x9ca3602a2c3bd5b9!8m2!3d19.7470056!4d-99.1829805!16s%2Fg%2F11qg4g2_fm" target="_blank" rel="noopener">Estado de México, México<br>Ver en Google Maps →</a>
+              </div>
+            </div>
+            <div class="loc-item">
+              <span class="loc-icon" aria-hidden="true">✉️</span>
+              <div>
+                <span class="loc-label">Correo</span>
+                <span class="loc-value">contacto@carhema.com</span>
+              </div>
+            </div>
+            <div class="loc-item">
+              <span class="loc-icon" aria-hidden="true">📞</span>
+              <div>
+                <span class="loc-label">WhatsApp</span>
+                <a class="loc-value" href="https://wa.me/5215660406663" target="_blank" rel="noopener">+52 1 56 6040 6663</a>
+              </div>
+            </div>
+            <div class="loc-item">
+              <span class="loc-icon" aria-hidden="true">🕑</span>
+              <div>
+                <span class="loc-label">Horario</span>
+                <span class="loc-value">Lunes a Viernes · 9:00 – 18:00</span>
+              </div>
+            </div>
+          </div>
+          <a href="https://maps.google.com/maps?q=19.7470056,-99.1829805" target="_blank" rel="noopener" class="map-wrap" aria-label="Abrir ubicación de CARHEMA en Google Maps">
+            <!-- Ubicación real de CARHEMA -->
+            <iframe
+              title="Ubicación de CARHEMA"
+              src="https://maps.google.com/maps?q=19.7470056,-99.1829805&z=16&output=embed"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen></iframe>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CONTACTO ===================== -->
+    <section class="page-section" id="contacto">
+      <div class="page-inner">
+        <span class="section-tag">04 — COTIZA TU PROYECTO</span>
+        <h2 class="section-heading">Cuéntanos qué quieres construir.</h2>
+        <p class="section-sub">Completa el formulario y te enviaremos una cotización sin compromiso.</p>
+        <form class="quote-form" id="quote-form" novalidate>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="q-name">Nombre completo</label>
+              <input type="text" id="q-name" name="name" placeholder="Tu nombre" required>
+            </div>
+            <div class="form-field">
+              <label for="q-phone">Teléfono</label>
+              <input type="tel" id="q-phone" name="phone" placeholder="+52 ..." required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="q-email">Correo electrónico</label>
+              <input type="email" id="q-email" name="email" placeholder="tu@correo.com" required>
+            </div>
+            <div class="form-field">
+              <label for="q-type">Tipo de proyecto</label>
+              <select id="q-type" name="type">
+                <option value="Diseño arquitectónico">Diseño arquitectónico</option>
+                <option value="Construcción llave en mano">Construcción llave en mano</option>
+                <option value="Remodelación">Remodelación</option>
+                <option value="Supervisión de obra">Supervisión de obra</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="q-budget">Presupuesto estimado</label>
+              <select id="q-budget" name="budget">
+                <option value="Por definir">Por definir</option>
+                <option value="Menos de $500,000 MXN">Menos de $500,000 MXN</option>
+                <option value="$500,000 – $1,500,000 MXN">$500,000 – $1,500,000 MXN</option>
+                <option value="$1,500,000 – $5,000,000 MXN">$1,500,000 – $5,000,000 MXN</option>
+                <option value="Más de $5,000,000 MXN">Más de $5,000,000 MXN</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="q-location">Ubicación de la obra</label>
+              <input type="text" id="q-location" name="location" placeholder="Ciudad / Estado">
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="q-message">Cuéntanos sobre tu proyecto</label>
+            <textarea id="q-message" name="message" rows="4" placeholder="Describe lo que tienes en mente..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary form-submit">Enviar cotización por WhatsApp</button>
+          <p class="form-note" id="form-note" hidden></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="site-footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <img src="/logo_carhema.jpg" alt="CARHEMA" class="footer-logo">
+          <p>Diseño y construcción de espacios que nacen de una idea y permanecen toda una vida.</p>
+        </div>
+        <div class="footer-social">
+          <span class="footer-social-label">Síguenos</span>
+          <div class="social-icons">
+            <a href="https://www.facebook.com/CarhemaDisenoyConstruccion/" target="_blank" rel="noopener" class="social-btn" aria-label="Facebook">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/></svg>
+            </a>
+            <a href="https://www.instagram.com/carhemadisenoyconstruccion/" target="_blank" rel="noopener" class="social-btn" aria-label="Instagram">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zm0 1.62c-3.15 0-3.5.01-4.74.07-.9.04-1.38.19-1.71.32-.43.17-.74.37-1.06.69-.32.32-.52.63-.69 1.06-.13.33-.28.81-.32 1.71-.06 1.24-.07 1.59-.07 4.74s.01 3.5.07 4.74c.04.9.19 1.38.32 1.71.17.43.37.74.69 1.06.32.32.63.52 1.06.69.33.13.81.28 1.71.32 1.24.06 1.59.07 4.74.07s3.5-.01 4.74-.07c.9-.04 1.38-.19 1.71-.32.43-.17.74-.37 1.06-.69.32-.32.52-.63.69-1.06.13-.33.28-.81.32-1.71.06-1.24.07-1.59.07-4.74s-.01-3.5-.07-4.74c-.04-.9-.19-1.38-.32-1.71a2.85 2.85 0 0 0-.69-1.06 2.85 2.85 0 0 0-1.06-.69c-.33-.13-.81-.28-1.71-.32-1.24-.06-1.59-.07-4.74-.07zm0 2.76a5.46 5.46 0 1 1 0 10.92 5.46 5.46 0 0 1 0-10.92zm0 9a3.54 3.54 0 1 0 0-7.08 3.54 3.54 0 0 0 0 7.08zm6.95-9.22a1.27 1.27 0 1 1-2.55 0 1.27 1.27 0 0 1 2.55 0z"/></svg>
+            </a>
+            <a href="https://wa.me/5215660406663" target="_blank" rel="noopener" class="social-btn" aria-label="WhatsApp">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.01 2C6.5 2 2.02 6.48 2.02 12c0 1.76.46 3.48 1.34 5L2 22l5.13-1.34A9.93 9.93 0 0 0 12 22c5.51 0 9.99-4.48 9.99-10S17.52 2 12.01 2zm0 18.18c-1.55 0-3.07-.42-4.4-1.2l-.32-.19-3.05.8.81-2.97-.2-.31A8.16 8.16 0 0 1 3.83 12c0-4.5 3.67-8.18 8.18-8.18 2.18 0 4.24.85 5.78 2.4a8.13 8.13 0 0 1 2.4 5.78c0 4.5-3.67 8.18-8.18 8.18z"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="footer-year"></span> CARHEMA Diseño y Construcción. Todos los derechos reservados.</span>
+        <span class="footer-credit">
+          Creado por
+          <a href="https://portafolio-chi-tawny-37.vercel.app" target="_blank" rel="noopener" class="author-link">Aram Pérez</a>
+        </span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- Lightbox Modal Overlay for Image Gallery -->
+  <div id="gallery-lightbox" class="lightbox-modal" aria-hidden="true" role="dialog">
+    <button class="lightbox-close" id="lightbox-close-btn" aria-label="Cerrar galería">&times;</button>
+    <button class="lightbox-prev" id="lightbox-prev-btn" aria-label="Imagen anterior">&#10094;</button>
+    <button class="lightbox-next" id="lightbox-next-btn" aria-label="Imagen siguiente">&#10095;</button>
+    <div class="lightbox-content">
+      <img id="lightbox-img" src="" alt="Vista ampliada del proyecto">
+      <div class="lightbox-caption">
+        <span id="lightbox-cat" class="lightbox-cat">Categoría</span>
+        <span id="lightbox-name" class="lightbox-name">Nombre del Proyecto</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
